@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Othello - 黑白棋</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="title">OTHELLO</h1>
+            <p class="subtitle">黑白棋</p>
+        </header>
+
+        <div class="game-status">
+            <div class="player-info black-player active" id="black-info">
+                <div class="player-icon">⚫</div>
+                <div class="player-details">
+                    <div class="player-name">黑方</div>
+                    <div class="player-score" id="black-score">2</div>
+                </div>
+            </div>
+            
+            <div class="vs">VS</div>
+            
+            <div class="player-info white-player" id="white-info">
+                <div class="player-icon">⚪</div>
+                <div class="player-details">
+                    <div class="player-name">白方</div>
+                    <div class="player-score" id="white-score">2</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="board-wrapper">
+            <div class="board" id="board"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-secondary" id="reset-btn">
+                <span class="btn-icon">🔄</span>
+                <span>重新开始</span>
+            </button>
+        </div>
+
+        <div class="message" id="message">黑方先手</div>
+    </div>
+
+    <div class="modal" id="game-over-modal">
+        <div class="modal-content">
+            <div class="modal-icon" id="modal-icon">🎉</div>
+            <h2 class="modal-title" id="modal-title">游戏结束</h2>
+            <p class="modal-message" id="modal-message"></p>
+            <div class="modal-score" id="modal-score"></div>
+            <button class="btn btn-primary" id="play-again-btn">
+                <span>再来一局</span>
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
