@@ -8,6 +8,9 @@ const EMPTY = 0;
 let board = [];
 let currentPlayer = BLACK;
 let gameOver = false;
+let gameMode = 'pvp'; // 'pvp', 'pve-easy', 'pve-hard'
+let aiPlayer = WHITE;
+let isAiThinking = false;
 
 // 方向数组（8个方向）
 const directions = [
@@ -15,6 +18,32 @@ const directions = [
     [0, -1],           [0, 1],
     [1, -1],  [1, 0],  [1, 1]
 ];
+
+// 开始游戏
+function startGame(mode) {
+    gameMode = mode;
+    document.getElementById('mode-selector').style.display = 'none';
+    document.getElementById('game-container').style.display = 'block';
+    
+    // 更新玩家名称
+    if (mode === 'pve-easy') {
+        document.getElementById('white-name').textContent = 'AI (简单)';
+    } else if (mode === 'pve-hard') {
+        document.getElementById('white-name').textContent = 'AI (困难)';
+    } else {
+        document.getElementById('white-name').textContent = '白方';
+    }
+    
+    initGame();
+}
+
+// 返回菜单
+function backToMenu() {
+    document.getElementById('game-over-modal').classList.remove('show');
+    document.getElementById('game-container').style.display = 'none';
+    document.getElementById('mode-selector').style.display = 'block';
+    document.getElementById('white-name').textContent = '白方';
+}
 
 // 初始化游戏
 function initGame() {
@@ -29,6 +58,7 @@ function initGame() {
     
     currentPlayer = BLACK;
     gameOver = false;
+    isAiThinking = false;
     
     renderBoard();
     updateScore();
@@ -55,7 +85,7 @@ function renderBoard() {
                 const piece = document.createElement('div');
                 piece.className = 'piece white';
                 cell.appendChild(piece);
-            } else if (isValidMove(row, col, currentPlayer)) {
+            } else if (isValidMove(row, col, currentPlayer) && !isAiThinking) {
                 cell.classList.add('valid-move');
             }
             
@@ -67,28 +97,17 @@ function renderBoard() {
 
 // 处理点击事件
 function handleCellClick(row, col) {
-    if (gameOver || board[row][col] !== EMPTY || !isValidMove(row, col, currentPlayer)) {
+    if (gameOver || board[row][col] !== EMPTY || !isValidMove(row, col, currentPlayer) || isAiThinking) {
+        return;
+    }
+    
+    // 如果是人机模式且当前是 AI 回合，不允许玩家操作
+    if (gameMode !== 'pvp' && currentPlayer === aiPlayer) {
         return;
     }
     
     makeMove(row, col, currentPlayer);
-    
-    // 检查下一个玩家是否有合法移动
-    currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
-    
-    if (!hasValidMoves(currentPlayer)) {
-        currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
-        
-        // 如果两个玩家都没有合法移动，游戏结束
-        if (!hasValidMoves(currentPlayer)) {
-            endGame();
-            return;
-        }
-    }
-    
-    renderBoard();
-    updateScore();
-    updateMessage();
+    nextTurn();
 }
 
 // 执行移动
@@ -115,6 +134,133 @@ function makeMove(row, col, player) {
             y += dy;
         }
     }
+}
+
+// 下一回合
+function nextTurn() {
+    currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
+    
+    // 检查当前玩家是否有合法移动
+    if (!hasValidMoves(currentPlayer)) {
+        currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
+        
+        // 如果两个玩家都没有合法移动，游戏结束
+        if (!hasValidMoves(currentPlayer)) {
+            endGame();
+            return;
+        }
+    }
+    
+    renderBoard();
+    updateScore();
+    updateMessage();
+    
+    // 如果是 AI 回合，让 AI 下棋
+    if (gameMode !== 'pvp' && currentPlayer === aiPlayer && !gameOver) {
+        isAiThinking = true;
+        updateMessage();
+        setTimeout(() => {
+            aiMove();
+            isAiThinking = false;
+        }, 800); // AI 思考延迟
+    }
+}
+
+// AI 移动
+function aiMove() {
+    let move;
+    
+    if (gameMode === 'pve-easy') {
+        move = getRandomMove();
+    } else if (gameMode === 'pve-hard') {
+        move = getBestMove();
+    }
+    
+    if (move) {
+        makeMove(move.row, move.col, aiPlayer);
+        nextTurn();
+    }
+}
+
+// 获取随机移动（简单 AI）
+function getRandomMove() {
+    const validMoves = [];
+    
+    for (let row = 0; row < BOARD_SIZE; row++) {
+        for (let col = 0; col < BOARD_SIZE; col++) {
+            if (isValidMove(row, col, aiPlayer)) {
+                validMoves.push({ row, col });
+            }
+        }
+    }
+    
+    if (validMoves.length > 0) {
+        return validMoves[Math.floor(Math.random() * validMoves.length)];
+    }
+    
+    return null;
+}
+
+// 获取最佳移动（困难 AI - 使用贪心策略）
+function getBestMove() {
+    let bestMove = null;
+    let bestScore = -Infinity;
+    
+    // 位置权重（角落和边缘更有价值）
+    const weights = [
+        [100, -20, 10, 5, 5, 10, -20, 100],
+        [-20, -50, -2, -2, -2, -2, -50, -20],
+        [10, -2, 5, 1, 1, 5, -2, 10],
+        [5, -2, 1, 0, 0, 1, -2, 5],
+        [5, -2, 1, 0, 0, 1, -2, 5],
+        [10, -2, 5, 1, 1, 5, -2, 10],
+        [-20, -50, -2, -2, -2, -2, -50, -20],
+        [100, -20, 10, 5, 5, 10, -20, 100]
+    ];
+    
+    for (let row = 0; row < BOARD_SIZE; row++) {
+        for (let col = 0; col < BOARD_SIZE; col++) {
+            if (isValidMove(row, col, aiPlayer)) {
+                // 计算这步棋的得分
+                const flips = countFlips(row, col, aiPlayer);
+                const positionValue = weights[row][col];
+                const score = flips + positionValue;
+                
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = { row, col };
+                }
+            }
+        }
+    }
+    
+    return bestMove;
+}
+
+// 计算翻转的棋子数量
+function countFlips(row, col, player) {
+    let count = 0;
+    const opponent = player === BLACK ? WHITE : BLACK;
+    
+    for (const [dx, dy] of directions) {
+        let x = row + dx;
+        let y = col + dy;
+        let tempCount = 0;
+        
+        while (x >= 0 && x < BOARD_SIZE && y >= 0 && y < BOARD_SIZE) {
+            if (board[x][y] === EMPTY) break;
+            if (board[x][y] === opponent) {
+                tempCount++;
+            } else if (board[x][y] === player) {
+                count += tempCount;
+                break;
+            }
+            x += dx;
+            y += dy;
+        }
+    }
+    
+    return count;
 }
 
 // 检查是否为合法移动
@@ -189,6 +335,10 @@ function updateMessage() {
     const message = document.getElementById('message');
     if (gameOver) {
         message.textContent = '';
+    } else if (isAiThinking) {
+        message.textContent = '🤔 AI 思考中...';
+    } else if (gameMode !== 'pvp' && currentPlayer === aiPlayer) {
+        message.textContent = '⚪ AI 回合';
     } else {
         message.textContent = currentPlayer === BLACK ? '⚫ 黑方回合' : '⚪ 白方回合';
     }
@@ -208,11 +358,19 @@ function endGame() {
     if (blackScore > whiteScore) {
         winnerText = '黑方获胜！';
         winnerIcon = '⚫';
-        message = '恭喜黑方取得胜利！';
+        if (gameMode === 'pvp') {
+            message = '恭喜黑方取得胜利！';
+        } else {
+            message = '恭喜你战胜了 AI！';
+        }
     } else if (whiteScore > blackScore) {
-        winnerText = '白方获胜！';
+        winnerText = gameMode === 'pvp' ? '白方获胜！' : 'AI 获胜！';
         winnerIcon = '⚪';
-        message = '恭喜白方取得胜利！';
+        if (gameMode === 'pvp') {
+            message = '恭喜白方取得胜利！';
+        } else {
+            message = 'AI 获胜了，再接再厉！';
+        }
     } else {
         winnerText = '平局！';
         winnerIcon = '🤝';
@@ -237,6 +395,3 @@ function resetGame() {
 // 事件监听
 document.getElementById('reset-btn').addEventListener('click', resetGame);
 document.getElementById('play-again-btn').addEventListener('click', resetGame);
-
-// 初始化游戏
-initGame();

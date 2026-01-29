@@ -13,38 +13,62 @@
             <p class="subtitle">黑白棋</p>
         </header>
 
-        <div class="game-status">
-            <div class="player-info black-player active" id="black-info">
-                <div class="player-icon">⚫</div>
-                <div class="player-details">
-                    <div class="player-name">黑方</div>
-                    <div class="player-score" id="black-score">2</div>
-                </div>
-            </div>
-            
-            <div class="vs">VS</div>
-            
-            <div class="player-info white-player" id="white-info">
-                <div class="player-icon">⚪</div>
-                <div class="player-details">
-                    <div class="player-name">白方</div>
-                    <div class="player-score" id="white-score">2</div>
-                </div>
+        <div class="mode-selector" id="mode-selector">
+            <h2>选择游戏模式</h2>
+            <div class="mode-buttons">
+                <button class="mode-btn" onclick="startGame('pvp')">
+                    <span class="mode-icon">👥</span>
+                    <span class="mode-name">双人对战</span>
+                </button>
+                <button class="mode-btn" onclick="startGame('pve-easy')">
+                    <span class="mode-icon">🤖</span>
+                    <span class="mode-name">人机对战 (简单)</span>
+                </button>
+                <button class="mode-btn" onclick="startGame('pve-hard')">
+                    <span class="mode-icon">🧠</span>
+                    <span class="mode-name">人机对战 (困难)</span>
+                </button>
             </div>
         </div>
 
-        <div class="board-wrapper">
-            <div class="board" id="board"></div>
-        </div>
+        <div class="game-container" id="game-container" style="display: none;">
+            <div class="game-status">
+                <div class="player-info black-player active" id="black-info">
+                    <div class="player-icon">⚫</div>
+                    <div class="player-details">
+                        <div class="player-name" id="black-name">黑方</div>
+                        <div class="player-score" id="black-score">2</div>
+                    </div>
+                </div>
+                
+                <div class="vs">VS</div>
+                
+                <div class="player-info white-player" id="white-info">
+                    <div class="player-icon">⚪</div>
+                    <div class="player-details">
+                        <div class="player-name" id="white-name">白方</div>
+                        <div class="player-score" id="white-score">2</div>
+                    </div>
+                </div>
+            </div>
 
-        <div class="controls">
-            <button class="btn btn-secondary" id="reset-btn">
-                <span class="btn-icon">🔄</span>
-                <span>重新开始</span>
-            </button>
-        </div>
+            <div class="board-wrapper">
+                <div class="board" id="board"></div>
+            </div>
 
-        <div class="message" id="message">黑方先手</div>
+            <div class="controls">
+                <button class="btn btn-secondary" id="back-btn" onclick="backToMenu()">
+                    <span class="btn-icon">◀️</span>
+                    <span>返回菜单</span>
+                </button>
+                <button class="btn btn-secondary" id="reset-btn">
+                    <span class="btn-icon">🔄</span>
+                    <span>重新开始</span>
+                </button>
+            </div>
+
+            <div class="message" id="message">黑方先手</div>
+        </div>
     </div>
 
     <div class="modal" id="game-over-modal">
@@ -55,6 +79,9 @@
             <div class="modal-score" id="modal-score"></div>
             <button class="btn btn-primary" id="play-again-btn">
                 <span>再来一局</span>
+            </button>
+            <button class="btn btn-secondary" onclick="backToMenu()">
+                <span>返回菜单</span>
             </button>
         </div>
     </div>
